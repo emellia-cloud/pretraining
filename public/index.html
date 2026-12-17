@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pre-Training Practice</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Nunito+Sans:wght@400;700&display=swap">
+<style>
+:root{--bg:#FBF5E8;--card:#FFFDF6;--alt:#F3E8D0;--ink:#2F2008;--muted:#5A4630;--line:#E4D3B0;--acc:#D9822B;--acc2:#B5532D;--ok:#2F6B3A;--okbg:#E4F1E3;--warn:#8A4B0F;--warnbg:#FBE9C8;--bad:#8F2B1A;--badbg:#F9DDD6;--r:14px}
+@media(prefers-color-scheme:dark){:root{--bg:#1F160A;--card:#2B1F10;--alt:#38291A;--ink:#F6EBD3;--muted:#D2BE9C;--line:#4A3820;--acc:#E89A45;--acc2:#E58A60;--ok:#9AD3A3;--okbg:#1F3524;--warn:#F0C27A;--warnbg:#3F2D12;--bad:#F2A593;--badbg:#472019}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:Nunito,system-ui,sans-serif;line-height:1.15;margin:0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.wrap{max-width:900px;margin:0 auto;padding:0 20px 80px}
+header{background:#2F2008;color:#FBF5E8;border-bottom:5px solid var(--acc)}
+header .wrap{padding-top:34px;padding-bottom:28px}
+.eye{font:800 12px Nunito;letter-spacing:.14em;text-transform:uppercase;color:#E8D8B8}
+header h1{font-size:clamp(28px,5vw,42px);margin:6px 0 8px}header h1 em{font-style:normal;color:var(--acc)}
+header p{margin:0;color:#E8D8B8;max-width:60ch}
+nav{display:flex;gap:6px;margin:18px 0 0;flex-wrap:wrap}
+nav button{font:700 14px Nunito;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 16px;border-radius:999px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#2F2008}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;margin:18px 0}
+.card h2{font-size:22px;margin-bottom:6px}.card .sub{color:var(--muted);margin:0 0 14px}
+label.l{display:block;font:800 14px Nunito;margin:16px 0 4px}label.l small{font:400 13px "Nunito Sans";color:var(--muted);display:block;margin-top:1px}
+input[type=text],input[type=email],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:110px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.two{grid-template-columns:1fr}}
+.auto{background:var(--alt);border-radius:10px;padding:10px 12px;font-size:15px;min-height:44px}.auto b{display:block;font:800 11px Nunito;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cust{background:var(--alt);border-left:6px solid var(--acc);border-radius:10px;padding:14px 16px;font-size:18px;font-style:italic;margin:10px 0}
+.facts{margin:10px 0 0;padding-left:20px;color:var(--muted)}
+.tag{display:inline-block;font:800 11px Nunito;letter-spacing:.1em;text-transform:uppercase;background:var(--acc);color:#2F2008;padding:3px 10px;border-radius:999px;margin-bottom:8px}
+.opts{display:flex;flex-direction:column;gap:6px;margin-top:6px}.opts label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.opts input{margin-top:5px}
+.btn{font:800 16px Nunito;background:var(--acc);color:#2F2008;border:0;border-radius:999px;padding:13px 28px;cursor:pointer}.btn.sec{background:var(--alt);color:var(--ink);border:1px solid var(--line)}.btn[disabled]{opacity:.55;cursor:wait}
+.msg{padding:12px 14px;border-radius:10px;margin:12px 0;font-size:15px}.msg.err{background:var(--badbg);color:var(--bad)}.msg.ok{background:var(--okbg);color:var(--ok)}.msg.info{background:var(--warnbg);color:var(--warn)}
+.coach{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:14px;background:var(--bg)}
+.coach h3{font-size:16px;margin:8px 0 4px}.coach ul{margin:0;padding-left:20px}.coach .good h3{color:var(--ok)}.coach .imp h3{color:var(--warn)}
+.pill{display:inline-block;font:800 12px Nunito;padding:3px 10px;border-radius:999px}.pill.Strong{background:var(--okbg);color:var(--ok)}.pill.Solid{background:var(--warnbg);color:var(--warn)}.pill.Needs{background:var(--badbg);color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.stat .n{font:800 28px Nunito}.stat .k{font:800 11px Nunito;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font:800 11px Nunito;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:8px;border-bottom:2px solid var(--line)}td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tw{overflow-x:auto}details{border-top:1px solid var(--line);padding:8px 0}summary{cursor:pointer;font-weight:700}
+.rep h3{margin:18px 0 6px;font-size:18px}.rep p,.rep li{margin:4px 0}.pre{white-space:pre-wrap}
+[hidden]{display:none!important}
+</style>
+<header><div class="wrap">
+<div class="eye">RYZE Customer Experience · Tier 2</div>
+<h1>Pre-Training <em>Practice</em></h1>
+<p id="intro">Before our live session, try one real-style escalation. Write what you are thinking, then write the reply. There are no trick questions. This helps us shape the training around you.</p>
+<nav id="nav"><button id="tabP" aria-selected="true">Practice</button><button id="tabR" aria-selected="false" hidden>Team report</button><button id="tabE" aria-selected="false" hidden>Edit scenarios</button><button id="tabO" aria-selected="false" hidden>Sign out</button></nav>
+</div></header>
+<main class="wrap">
+<div id="notice"></div>
+<section id="practice">
+<div class="card"><h2>1. About you</h2><p class="sub">Pick your name and we will fill in your Team Lead and CSM.</p>
+<div class="two"><div><label class="l" for="who">Your name</label><select id="who"><option value="">Choose your name…</option></select></div>
+<div><label class="l" for="email">Your email address</label><input id="email" type="email" autocomplete="email" placeholder="name@ryzewith.com"></div></div>
+<div class="two" style="margin-top:12px"><div class="auto"><b>Your Team Lead</b><span id="tl">Choose your name first</span></div><div class="auto"><b>Your CSM</b><span id="csm">Choose your name first</span></div></div>
+</div>
+<div id="scenarios"></div>
+<div class="card"><p class="sub" style="margin:0 0 12px">When you submit, your answers are saved for the QA and Training team. We will share feedback with you after the session.</p>
+<button class="btn" id="submit">Submit my answers</button><div id="status" aria-live="polite"></div></div>
+<div id="coaching"></div>
+</section>
+<section id="report" hidden></section>
+<section id="editor" hidden></section>
+</main>
+
+<!-- Supabase client + project settings -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/config.js"></script>
+<script>
+/* Backend adapter: gives the page the same small db / user / sample interface it
+   had on Claude, but backed by Supabase (data + sign-in) and a Netlify function (AI report). */
+const sb=supabase.createClient(window.APP_CONFIG.SUPABASE_URL,window.APP_CONFIG.SUPABASE_ANON_KEY);
+let SESSION=null,IS_ADMIN=false;
+const wrapSb=async p=>{const r=await p;if(r.error)throw r.error;return r.data};
+const TABLES={responses:{t:"responses",k:"user_id"},config:{t:"config",k:"key"}};
+const dbApi={collection:n=>{const m=TABLES[n];return{
+ doc:id=>({
+  get:async()=>{const row=await wrapSb(sb.from(m.t).select("data").eq(m.k,id).maybeSingle());return{exists:!!row,data:()=>row?row.data:undefined}},
+  set:async obj=>{await wrapSb(sb.from(m.t).upsert({[m.k]:id,data:obj,updated_at:new Date().toISOString()}))}}),
+ get:async()=>{const rows=await wrapSb(sb.from(m.t).select("data"));return{docs:rows.map(r=>({data:()=>r.data}))}}}}};
+const sampleApi=async(prompt,opts={})=>{
+ const r=await fetch("/.netlify/functions/report",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+SESSION.access_token},body:JSON.stringify({prompt})});
+ if(!r.ok)throw new Error(await r.text());
+ const rd=r.body.getReader(),dec=new TextDecoder();let text="";
+ for(;;){const{done,value}=await rd.read();if(done)break;text+=dec.decode(value,{stream:true});if(opts.onText)opts.onText({text})}
+ return{text}};
+const claude={use:async name=>{
+ if(name==="db")return dbApi;
+ if(name==="sample")return SESSION&&IS_ADMIN?sampleApi:null;
+ if(name==="user"){if(!SESSION)return null;return{id:async()=>SESSION.user.id,canEdit:async()=>IS_ADMIN,isOwner:async()=>false}}}};
+const ready=(async()=>{const{data}=await sb.auth.getSession();SESSION=data.session;if(SESSION){try{const r=await sb.rpc("is_admin");IS_ADMIN=r.data===true}catch(e){}}})();
+function authCard(host){
+ const c=document.createElement("div");c.className="card";
+ c.innerHTML='<h2>Sign in</h2><p class="sub">Enter your work email and we will send you a one-time sign-in link. No password needed.</p><label class="l" for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@ryzewith.com"><div style="margin-top:12px"><button class="btn" id="authBtn" type="button">Email me a sign-in link</button></div><div id="authMsg" aria-live="polite"></div>';
+ host.append(c);
+ const msg=(t,k)=>{const m=c.querySelector("#authMsg");m.textContent="";const d=document.createElement("div");d.className="msg "+k;d.textContent=t;m.append(d)};
+ c.querySelector("#authBtn").onclick=async()=>{const email=c.querySelector("#authEmail").value.trim();
+  if(!/^\S+@\S+\.\S+$/.test(email)){msg("Please enter a valid email address.","err");return}
+  const{error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+  if(error)msg("Could not send the link: "+error.message,"err");else msg("Check your inbox for the sign-in link, then come back to this page.","ok")}}
+sb.auth.onAuthStateChange((ev,s)=>{if(ev==="SIGNED_IN"&&!SESSION&&s)location.replace(location.pathname)});
+</script>
+
+<script>
+const T2=[
+["Tom Rivera","Angelica Macaculop","Candice Howard"],["Beverly Dy","Ericka Tatoy","Candice Howard"],["Mary Mamolo","Ericka Tatoy","Candice Howard"],
+["Glodilyn Hudencial","Janette Balagot","Candice Howard"],["Romona Stewart","Janette Balagot","Candice Howard"],["Ericka Varela","Nicklyn Liston","Candice Howard"],
+["Jocelyn Tagpuno","Nicklyn Liston","Candice Howard"],["Maiko Mamaril","Paola Santos","Candice Howard"],["Clara Zerna","Robi Alvarez","Candice Howard"],
+["Rena Sernal","Robi Alvarez","Candice Howard"],["Alyssa Macomao","Tricia Rodriguez","Candice Howard"],["April Cortes","Tricia Rodriguez","Candice Howard"],
+["Nonie Logiber","Unisse Nabong","Candice Howard"],["Casey Dimpas","Ma. Victoria Carandang","Candice Howard"],["Krisyl Ann Malinda","Ma. Victoria Carandang","Candice Howard"],
+["Krisha Santos","Casey Beattie (reports directly to Casey)","Casey Beattie"],["Katrina Bianca Abieras","Kaysee Das","Casey Beattie"],["Tarhata Rico","She Saba","Casey Beattie"],
+["John Sta. Ana \"Mike\"","She Saba","Casey Beattie"],["Jessa Gaborno","She Saba","Casey Beattie"],["Franchesca Poblete","She Saba","Casey Beattie"],
+["Angelica Baguhin","Ann Empleo","FJ Marigsa"],["Key Gabion","Catelyn Dominguez","FJ Marigsa"],["Princess Laro","Catelyn Dominguez","FJ Marigsa"],
+["Tristan Melliza","Chalston Demdam","FJ Marigsa"],["Wella Aropo","Chalston Demdam","FJ Marigsa"],["Chiney Adolfo","Gemalyn Caragao","FJ Marigsa"],
+["Hebron Dave Jungco","Joewel Saba","FJ Marigsa"],["Sheila Cuadero","Kimberly Gersalia","FJ Marigsa"],["Carla Daen","Leah Agustin","FJ Marigsa"],
+["Earleanne Ducena","Leah Agustin","FJ Marigsa"],["Karla Wenceslao","Leah Agustin","FJ Marigsa"],["Pearly Pacyaan","Maria Krisha Buena","FJ Marigsa"],
+["Jeremiah Lusterio","Meg Concepcion","FJ Marigsa"]];
+const DEFAULT_SC=[
+{id:"s3",tag:"Refund follow-up",title:"I cannot wait for the return",
+ msg:"I did not know I had a subscription and another box showed up. My family is going through a really hard time right now and I cannot afford to wait weeks for a refund. I do not want to deal with a return either. Please just refund me today.",
+ facts:["The subscription was created at checkout, and the customer says she did not know.","The subscription is cancelled and the Loop return link was already sent.","The order value is about $80.","She mentioned hardship. She has not mentioned a bank dispute, a review or social media."]}];
+let SC=DEFAULT_SC;
+const HELP=["More practice scenarios like these","A simple decision guide for refunds and exceptions","Macros and sample replies","Shadowing a CSM or a strong Tier 2","Regular office hours with a CSM","Clearer Help Center articles","More time to investigate before replying"];
+const $=s=>document.querySelector(s)||document.createElement("input");
+const el=(t,o={},kids=[])=>{const e=document.createElement(t);for(const k in o){if(k==="text")e.textContent=o[k];else if(k==="cls")e.className=o[k];else e.setAttribute(k,o[k])}[].concat(kids).forEach(c=>c&&e.append(c));return e};
+let db=null,sample=null,uid=null,canSee=false;
+
+// build form
+const who=$("#who");const groups={};T2.forEach(r=>{(groups[r[2]]=groups[r[2]]||[]).push(r)});
+Object.keys(groups).forEach(c=>{const g=el("optgroup",{label:c+"'s org"});groups[c].forEach(r=>g.append(el("option",{value:r[0],text:r[0]})));who.append(g)});
+who.onchange=()=>{const r=T2.find(x=>x[0]===who.value);$("#tl").textContent=r?r[1]:"Choose your name first";$("#csm").textContent=r?r[2]:"Choose your name first"};
+function renderScenarios(){$("#scenarios").textContent="";SC.forEach((s,i)=>{const c=el("div",{cls:"card"});c.innerHTML="";
+ c.append(el("span",{cls:"tag",text:s.tag}),el("h2",{text:(i+2)+". "+s.title}),el("div",{cls:"cust",text:"“"+s.msg+"”"}));
+ c.append(el("p",{cls:"sub",text:"What we know from the ticket:"}));const ul=el("ul",{cls:"facts"});s.facts.forEach(f=>ul.append(el("li",{text:f})));c.append(ul);
+ const q=(k,lab,hint,min)=>{const id=s.id+"_"+k;c.append(el("label",{cls:"l","for":id,text:lab},hint?[el("small",{text:hint})]:[]),el("textarea",{id,style:min?"min-height:"+min+"px":""}))};
+ q("ask","What is the customer really asking for, and what is behind it?");
+ q("tools","What would you check, and in which tools?","Shopify, Recharge, Loop, ShipBob, Zendesk, the Help Center.");
+ c.append(el("label",{cls:"l",text:"Who decides this one?"}));const o=el("div",{cls:"opts"});
+ [["self","I can resolve this myself"],["tl","I would check with my Team Lead first"],["csm","I would need a CSM"]].forEach(([v,t])=>o.append(el("label",{},[el("input",{type:"radio",name:s.id+"_dec",value:v}),el("span",{text:t})])));c.append(o);
+ q("why","Why? Walk us through your thought process.","What did you weigh? What would change your mind?");
+ q("reply","Write your email reply to the customer.","Write it the way you would send it.",170);
+ $("#scenarios").append(c)});refreshMeta()}
+function refreshMeta(){}
+renderScenarios();
+const hb=$("#f_help");HELP.forEach((h,i)=>hb.append(el("label",{},[el("input",{type:"checkbox",value:h}),el("span",{text:h})])));
+
+const val=id=>($("#"+id)?.value||"").trim();
+function collect(){const d={name:who.value,email:val("email"),scenarios:{},feedback:{hard:val("f_hard"),confusing:val("f_conf"),hardest:val("f_hardest"),confidence:val("f_conf5"),help:[...hb.querySelectorAll("input:checked")].map(x=>x.value),more:val("f_more")}};
+ SC.forEach(s=>{d.scenarios[s.id]={ask:val(s.id+"_ask"),tools:val(s.id+"_tools"),decision:(document.querySelector('input[name="'+s.id+'_dec"]:checked')||{}).value||"",why:val(s.id+"_why"),reply:val(s.id+"_reply")}});return d}
+function setStatus(t,c){const s=$("#status");s.textContent="";if(t)s.append(el("div",{cls:"msg "+c,text:t}))}
+
+$("#submit").onclick=async()=>{
+ const d=collect();
+ if(!d.name||!/^\S+@\S+\.\S+$/.test(d.email)){setStatus("Please choose your name and add a valid email address.","err");return}
+ const missing=SC.filter(s=>!d.scenarios[s.id].reply||!d.scenarios[s.id].why);
+ if(missing.length){setStatus("Please add your thought process and your reply for every scenario. Missing: "+missing.map(s=>s.title).join(", ")+".","err");return}
+ if(!db||!uid){setStatus("You need to be signed in to submit. Use the sign-in box at the top of the page.","err");return}
+ const b=$("#submit");b.disabled=true;setStatus("Saving your answers…","info");
+ const r=T2.find(x=>x[0]===d.name);const doc={...d,tl:r[1],csm:r[2],submittedAt:Date.now(),coaching:{}};
+ try{await db.collection("responses").doc(uid).set(doc)}catch(e){setStatus("We could not save your answers. Please try again in a moment.","err");b.disabled=false;return}
+ const out=$("#coaching");out.textContent="";
+ setStatus("Thank you! Your answers are saved.","ok");b.disabled=false;b.textContent="Update my answers";$("#status").scrollIntoView({behavior:"smooth"})};
+
+// report
+const tabP=$("#tabP"),tabR=$("#tabR"),tabE=$("#tabE"),tabO=$("#tabO");
+function show(v){["practice","report","editor"].forEach(k=>$("#"+k).hidden=k!==v);[["tabP","practice"],["tabR","report"],["tabE","editor"]].forEach(([b,k])=>$("#"+b).setAttribute("aria-selected",k===v));if(v==="report")loadReport();if(v==="editor")renderEditor()}
+tabP.onclick=()=>show("practice");tabR.onclick=()=>show("report");tabE.onclick=()=>show("editor");
+tabO.onclick=async()=>{await sb.auth.signOut();location.replace(location.pathname)};
+let ALL=[];
+async function loadReport(){const R=$("#report");R.textContent="Loading responses…";
+ try{const snap=await db.collection("responses").get();ALL=snap.docs.map(x=>x.data()).sort((a,b)=>(a.csm+a.name).localeCompare(b.csm+b.name))}catch(e){R.textContent="";R.append(el("div",{cls:"msg err",text:"Could not load responses."}));return}
+ R.textContent="";
+ const n=ALL.length,rat=k=>ALL.reduce((a,d)=>a+Object.values(d.coaching||{}).filter(c=>c&&String(c.rating).startsWith(k)).length,0);
+ const total=T2.length;
+ const st=el("div",{cls:"stats"});[["Responded",n+" of "+total],["Latest submission",n?new Date(Math.max(...ALL.map(d=>d.submittedAt||0))).toLocaleDateString():"-"]].forEach(([k,v])=>st.append(el("div",{cls:"stat"},[el("div",{cls:"n",text:String(v)}),el("div",{cls:"k",text:k})])));R.append(st);
+ const gen=el("div",{cls:"card"},[el("h2",{text:"Claude's team report"}),el("p",{cls:"sub",text:"What is good, what is not, and how agents handled each scenario. Based on everyone who has submitted."})]);
+ const gb=el("button",{cls:"btn",text:"Generate team report"});const go=el("div",{cls:"rep",id:"repout"});gen.append(gb,go);R.append(gen);
+ gb.onclick=()=>genReport(gb,go);
+ const tc=el("div",{cls:"card"},[el("h2",{text:"Who has responded"})]);const tw=el("div",{cls:"tw"});const tb=el("table");
+ tb.append(el("thead",{},[el("tr",{},["Agent","Team Lead","CSM","Submitted"].map(h=>el("th",{text:h})))]));const body=el("tbody");
+ ALL.forEach(d=>{body.append(el("tr",{},[d.name,d.tl,d.csm,d.submittedAt?new Date(d.submittedAt).toLocaleDateString():"-"].map(t=>el("td",{text:String(t)}))))});
+ if(!n)body.append(el("tr",{},[el("td",{text:"No responses yet.",colspan:"4"})]));tb.append(body);tw.append(tb);tc.append(tw);R.append(tc);
+ const dc=el("div",{cls:"card"},[el("h2",{text:"Every answer"}),el("p",{cls:"sub",text:"Open an agent to read their thinking, reply and feedback."})]);
+ ALL.forEach(d=>{const dt=el("details");dt.append(el("summary",{text:d.name+" · "+d.tl+" · "+d.csm}));
+  SC.forEach(s=>{const x=d.scenarios[s.id]||{};dt.append(el("h3",{text:s.title,style:"margin:12px 0 4px;font-size:16px"}),el("p",{cls:"pre",text:"Decision: "+x.decision+"\nThinking: "+x.why+"\n\nReply:\n"+x.reply}));});
+  dc.append(dt)});R.append(dc)}
+async function genReport(b,out){
+ if(!sample){out.textContent="Claude reporting is not available in this view.";return}if(!ALL.length){out.textContent="No responses yet.";return}
+ b.disabled=true;out.textContent="Claude is reading every response…";
+ const cut=(t,n)=>String(t||"").slice(0,n);
+ const data=ALL.map(d=>({agent:d.name,tl:d.tl,csm:d.csm,
+  scenarios:SC.map(s=>{const x=d.scenarios[s.id]||{};return{s:s.title,decision:x.decision,why:cut(x.why,350),reply:cut(x.reply,500)}})}));
+ const p="You are the QA and Training analyst for RYZE Customer Experience. Judge each reply against our training pointers: understand the concern, use tools well (validate first, never give wrong information), and respond with empathy, positive scripting, alternatives and clarity. Below are practice responses from Tier 2 agents on escalation scenarios. Write a clear, warm report for April, the QA and Training Manager, with these headings: What is working well. What is not working. How agents handled each scenario (one short paragraph per scenario, include how many chose self, TL or CSM and whether that fits). Which pointer needs the most reinforcement (understanding the concern, using tools, responding to the customer). Differences by CSM org if any. Name which agents are strongest and which need support, and why. Five things to emphasize in the live session. Be specific, quote short phrases when useful, no dashes as punctuation, no filler. Return plain text with the headings as lines starting with ## and bullets starting with - .\n\nDATA:\n"+JSON.stringify(data);
+ try{let t="";const r=await sample(p,{onText:({text})=>{t=text;render(out,t)}});render(out,r.text||t)}catch(e){out.textContent="Could not generate the report right now. Try again in a moment."}b.disabled=false}
+function render(out,t){out.textContent="";let ul=null;t.split("\n").forEach(l=>{if(/^##\s/.test(l)){ul=null;out.append(el("h3",{text:l.replace(/^##\s*/,"")}))}else if(/^-\s/.test(l)){if(!ul){ul=el("ul");out.append(ul)}ul.append(el("li",{text:l.replace(/^-\s*/,"")}))}else if(l.trim()){ul=null;out.append(el("p",{text:l}))}})}
+
+// scenario editor
+let ED=[];
+const uidn=()=>"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function renderEditor(first){const E=$("#editor");if(first!==false)ED=JSON.parse(JSON.stringify(SC));E.textContent="";
+ E.append(el("div",{cls:"card"},[el("h2",{text:"Edit the practice scenarios"}),el("p",{cls:"sub",text:"Change the wording, the ticket facts, or add and remove scenarios. Saving updates the Practice page for everyone straight away. Answers already submitted stay on the scenario they were written for, so avoid rewording a scenario after agents have answered it."})]));
+ ED.forEach((s,i)=>{const c=el("div",{cls:"card"});
+  c.append(el("span",{cls:"tag",text:"Scenario "+(i+1)}));
+  const f=(k,lab,rows,ph)=>{const id="ed_"+i+"_"+k;const isArea=rows>0;const inp=el(isArea?"textarea":"input",isArea?{id,style:"min-height:"+rows+"px"}:{id,type:"text"});inp.value=k==="facts"?(s.facts||[]).join("\n"):(s[k]||"");inp.oninput=()=>{s[k]=k==="facts"?inp.value.split("\n"):inp.value};if(ph)inp.placeholder=ph;c.append(el("label",{cls:"l","for":id,text:lab}),inp)};
+  f("tag","Label","","Scenario 1 · Returns");f("title","Title",0);f("msg","What the customer wrote",120);f("facts","What we know from the ticket (one line each)",110);
+  const row=el("div",{style:"display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"});
+  const b=(t,fn,dis)=>{const x=el("button",{cls:"btn sec",text:t,type:"button"});x.disabled=!!dis;x.onclick=fn;row.append(x)};
+  b("Move up",()=>{[ED[i-1],ED[i]]=[ED[i],ED[i-1]];renderEditor(false)},i===0);b("Move down",()=>{[ED[i+1],ED[i]]=[ED[i],ED[i+1]];renderEditor(false)},i===ED.length-1);
+  b("Remove",()=>{if(ED.length<2){setEd("You need at least one scenario.","err");return}ED.splice(i,1);renderEditor(false)});
+  c.append(row);E.append(c)});
+ const bar=el("div",{cls:"card"});const add=el("button",{cls:"btn sec",text:"Add a scenario",type:"button"});add.onclick=()=>{ED.push({id:uidn(),tag:"Scenario "+(ED.length+1),title:"New scenario",msg:"",facts:[""]});renderEditor(false)};
+ const rs=el("button",{cls:"btn sec",text:"Restore the original",type:"button",style:"margin-left:8px"});rs.onclick=()=>{ED=JSON.parse(JSON.stringify(DEFAULT_SC));renderEditor(false)};
+ const sv=el("button",{cls:"btn",text:"Save scenarios",type:"button",style:"margin-left:8px"});sv.onclick=saveEd;
+ bar.append(add,rs,sv,el("div",{id:"edstatus","aria-live":"polite"}));E.append(bar)}
+function setEd(t,c){const s=$("#edstatus");if(!s)return;s.textContent="";if(t)s.append(el("div",{cls:"msg "+c,text:t}))}
+async function saveEd(){
+ const list=ED.map(s=>({id:s.id||uidn(),tag:(s.tag||"").trim(),title:(s.title||"").trim(),msg:(s.msg||"").trim(),facts:(s.facts||[]).map(x=>x.trim()).filter(Boolean)}));
+ const bad=list.findIndex(s=>!s.title||!s.msg);if(bad>=0){setEd("Scenario "+(bad+1)+" needs a title and the customer message.","err");return}
+ list.forEach((s,i)=>{if(!s.tag)s.tag="Scenario "+(i+1)});
+ if(!db){setEd("Sign in to save changes.","err");return}
+ setEd("Saving…","info");
+ try{await db.collection("config").doc("scenarios").set({list,updatedAt:Date.now()});SC=list;ED=JSON.parse(JSON.stringify(list));renderScenarios();setEd("Saved. The Practice page now shows these scenarios.","ok")}
+ catch(e){setEd("Could not save. Only admins of this page can change scenarios.","err")}}
+
+(async()=>{
+ await ready;
+ try{const u=await claude.use("user");if(u){uid=await u.id();canSee=(await u.canEdit())||(await u.isOwner())}}catch(e){}
+ try{db=await claude.use("db")}catch(e){}
+ try{sample=await claude.use("sample")}catch(e){}
+ if(db){try{const c=await db.collection("config").doc("scenarios").get();if(c.exists&&c.data().list&&c.data().list.length){SC=c.data().list;renderScenarios()}}catch(e){}}
+ if(canSee){tabR.hidden=false;tabE.hidden=false}
+ if(uid)tabO.hidden=false;
+ if(!uid){$("#notice").append(el("div",{cls:"msg info",text:"Sign in to submit your answers. You can still read the scenarios."}));authCard($("#notice"))}
+ if(db&&uid){try{const s=await db.collection("responses").doc(uid).get();if(s.exists){const d=s.data();who.value=d.name;who.onchange();$("#email").value=d.email||"";
+  SC.forEach(sc=>{const x=d.scenarios[sc.id]||{};["ask","tools","why","reply"].forEach(k=>{const e=$("#"+sc.id+"_"+k);if(e)e.value=x[k]||""});const r=document.querySelector('input[name="'+sc.id+'_dec"][value="'+x.decision+'"]');if(r)r.checked=true});
+  const f=d.feedback||{};$("#f_hard").value=f.hard||"";$("#f_conf").value=f.confusing||"";$("#f_hardest").value=f.hardest||"";$("#f_conf5").value=f.confidence||"";$("#f_more").value=f.more||"";hb.querySelectorAll("input").forEach(i=>i.checked=(f.help||[]).includes(i.value));
+  $("#notice").append(el("div",{cls:"msg ok",text:"Welcome back. Your earlier answers are loaded, and you can update them."}))}}catch(e){}}
+ if(uid&&SESSION&&!$("#email").value)$("#email").value=SESSION.user.email||"";
+})();
+</script></body></html>
