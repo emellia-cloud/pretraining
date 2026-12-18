@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pre-Training Practice</title>
+<title>Tier 2 Practice Lab</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Nunito+Sans:wght@400;700&display=swap">
 <style>
 :root{--bg:#FBF5E8;--card:#FFFDF6;--alt:#F3E8D0;--ink:#2F2008;--muted:#5A4630;--line:#E4D3B0;--acc:#D9822B;--acc2:#B5532D;--ok:#2F6B3A;--okbg:#E4F1E3;--warn:#8A4B0F;--warnbg:#FBE9C8;--bad:#8F2B1A;--badbg:#F9DDD6;--r:14px}
@@ -44,8 +44,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font
 </style>
 <header><div class="wrap">
 <div class="eye">RYZE Customer Experience · Tier 2</div>
-<h1>Pre-Training <em>Practice</em></h1>
-<p id="intro">Before our live session, try one real-style escalation. Write what you are thinking, then write the reply. There are no trick questions. This helps us shape the training around you.</p>
+<h1>Solve It <em>Right</em>: Practice Lab</h1>
+<p id="intro">Directions: once you start, you have 1 hour to complete everything. There are three escalations to work through, plus a short feedback section. After 1 hour, click Submit to capture your answers. There are no trick questions.</p>
 <nav id="nav"><button id="tabP" aria-selected="true">Practice</button><button id="tabR" aria-selected="false" hidden>Team report</button><button id="tabE" aria-selected="false" hidden>Edit scenarios</button><button id="tabO" aria-selected="false" hidden>Sign out</button></nav>
 </div></header>
 <main class="wrap">
@@ -57,6 +57,16 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font
 <div class="two" style="margin-top:12px"><div class="auto"><b>Your Team Lead</b><span id="tl">Choose your name first</span></div><div class="auto"><b>Your CSM</b><span id="csm">Choose your name first</span></div></div>
 </div>
 <div id="scenarios"></div>
+<div class="card"><h2 id="fh">5. Help us help you</h2><p class="sub">Be honest. Nothing here is graded.</p>
+<label class="l" for="f_hard">Which difficult conversations do you feel you need more help with?<small>Angry customers, hardship, policy exceptions, threats, anything.</small></label><textarea id="f_hard"></textarea>
+<label class="l" for="f_conf">Is anything about your Tier 2 role, our tools or our policies confusing?</label><textarea id="f_conf"></textarea>
+<label class="l" for="f_hardest">Which scenario above felt the hardest?</label><select id="f_hardest"><option value="">Choose one…</option><option>1. The expired return label</option><option>2. The reactivation price</option><option>3. The hardship refund</option><option>None of them felt hard</option></select>
+<label class="l" for="f_conf5">How confident are you resolving escalations without a CSM today?</label>
+<select id="f_conf5"><option value="">Choose one…</option><option value="1">1. Not confident</option><option value="2">2</option><option value="3">3. Somewhat</option><option value="4">4</option><option value="5">5. Very confident</option></select>
+<label class="l">What would help you most? <small>Pick all that apply.</small></label>
+<div class="opts" id="f_help"></div>
+<label class="l" for="f_more">Anything else you want us to know?</label><textarea id="f_more" style="min-height:80px"></textarea>
+</div>
 <div class="card"><p class="sub" style="margin:0 0 12px">When you submit, your answers are saved for the QA and Training team. We will share feedback with you after the session.</p>
 <button class="btn" id="submit">Submit my answers</button><div id="status" aria-live="polite"></div></div>
 <div id="coaching"></div>
@@ -92,14 +102,38 @@ const claude={use:async name=>{
  if(name==="user"){if(!SESSION)return null;return{id:async()=>SESSION.user.id,canEdit:async()=>IS_ADMIN,isOwner:async()=>false}}}};
 const ready=(async()=>{const{data}=await sb.auth.getSession();SESSION=data.session;if(SESSION){try{const r=await sb.rpc("is_admin");IS_ADMIN=r.data===true}catch(e){}}})();
 function authCard(host){
+ const DOMAIN="@ryzewith.com";let mode="signup";
  const c=document.createElement("div");c.className="card";
- c.innerHTML='<h2>Sign in</h2><p class="sub">Enter your work email and we will send you a one-time sign-in link. No password needed.</p><label class="l" for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@ryzewith.com"><div style="margin-top:12px"><button class="btn" id="authBtn" type="button">Email me a sign-in link</button></div><div id="authMsg" aria-live="polite"></div>';
+ c.innerHTML='<h2 id="authH"></h2><p class="sub" id="authSub"></p><label class="l" for="authEmail">Your RYZE email</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@ryzewith.com"><label class="l" for="authPw">Password<small id="authHint"></small></label><input id="authPw" type="password" minlength="8"><div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" id="authBtn" type="button"></button><button class="btn sec" id="authSwap" type="button"></button></div><div id="authMsg" aria-live="polite"></div>';
  host.append(c);
- const msg=(t,k)=>{const m=c.querySelector("#authMsg");m.textContent="";const d=document.createElement("div");d.className="msg "+k;d.textContent=t;m.append(d)};
- c.querySelector("#authBtn").onclick=async()=>{const email=c.querySelector("#authEmail").value.trim();
+ const q=s=>c.querySelector(s);
+ const msg=(t,k)=>{const m=q("#authMsg");m.textContent="";const d=document.createElement("div");d.className="msg "+k;d.textContent=t;m.append(d)};
+ const paint=()=>{const su=mode==="signup";
+  q("#authH").textContent=su?"Create your account":"Sign in";
+  q("#authSub").textContent=su?"Use your RYZE email and choose a password. You only do this once.":"Welcome back. Enter your RYZE email and password.";
+  q("#authHint").textContent=su?"At least 8 characters":"";
+  q("#authPw").autocomplete=su?"new-password":"current-password";
+  q("#authBtn").textContent=su?"Create account":"Sign in";
+  q("#authSwap").textContent=su?"I already have an account":"Create an account";q("#authMsg").textContent=""};
+ paint();
+ q("#authSwap").onclick=()=>{mode=mode==="signup"?"signin":"signup";paint()};
+ q("#authBtn").onclick=async()=>{
+  const email=q("#authEmail").value.trim().toLowerCase(),password=q("#authPw").value;
   if(!/^\S+@\S+\.\S+$/.test(email)){msg("Please enter a valid email address.","err");return}
-  const{error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
-  if(error)msg("Could not send the link: "+error.message,"err");else msg("Check your inbox for the sign-in link, then come back to this page.","ok")}}
+  if(!email.endsWith(DOMAIN)){msg("Please use your "+DOMAIN+" email address.","err");return}
+  if(password.length<8){msg("Your password needs at least 8 characters.","err");return}
+  const btn=q("#authBtn");btn.disabled=true;
+  if(mode==="signup"){
+   const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
+   btn.disabled=false;
+   if(error){msg("Could not create the account: "+error.message,"err");return}
+   if(data.user&&data.user.identities&&data.user.identities.length===0){msg("That email already has an account. Choose \"I already have an account\" to sign in.","err");return}
+   if(data.session){location.replace(location.pathname)}else msg("Account created. Check your inbox and click the confirmation link, then come back and sign in.","ok")
+  }else{
+   const{error}=await sb.auth.signInWithPassword({email,password});
+   btn.disabled=false;
+   if(error){msg("Could not sign in: "+error.message,"err");return}
+   location.replace(location.pathname)}}}
 sb.auth.onAuthStateChange((ev,s)=>{if(ev==="SIGNED_IN"&&!SESSION&&s)location.replace(location.pathname)});
 </script>
 
@@ -118,7 +152,13 @@ const T2=[
 ["Earleanne Ducena","Leah Agustin","FJ Marigsa"],["Karla Wenceslao","Leah Agustin","FJ Marigsa"],["Pearly Pacyaan","Maria Krisha Buena","FJ Marigsa"],
 ["Jeremiah Lusterio","Meg Concepcion","FJ Marigsa"]];
 const DEFAULT_SC=[
-{id:"s3",tag:"Refund follow-up",title:"I cannot wait for the return",
+{id:"s1",tag:"Scenario 1 · Returns",title:"The expired return label",
+ msg:"Hi, I sent my order back a couple of weeks ago with the return label you gave me and I still do not have my refund. This is my second time writing in. I dropped it off at the post office, so I am not sure what else you need from me. Can you please just refund me?",
+ facts:["The order was $72.","The return was set up in Loop.","The prepaid label had already expired when the customer used it, and the tracking number cannot be verified.","The customer has not sent a receipt."]},
+{id:"s2",tag:"Scenario 2 · Subscriptions",title:"Come back, but at a lower price",
+ msg:"I cancelled my subscription a while ago, but I got your email with the offer to come back. I have been with you since May of last year and I would love to reactivate. I can only do it if my next order is $27 for the main bag and $18 for the add-on bag. If that works, I am in.",
+ facts:["She has been a subscriber since May 2025 and cancelled.","The reactivation email included the RYZENSHINE discount.","The price she asks for is lower than what the discount gives her."]},
+{id:"s3",tag:"Scenario 3 · Refunds and tone",title:"I cannot wait for the return",
  msg:"I did not know I had a subscription and another box showed up. My family is going through a really hard time right now and I cannot afford to wait weeks for a refund. I do not want to deal with a return either. Please just refund me today.",
  facts:["The subscription was created at checkout, and the customer says she did not know.","The subscription is cancelled and the Loop return link was already sent.","The order value is about $80.","She mentioned hardship. She has not mentioned a bank dispute, a review or social media."]}];
 let SC=DEFAULT_SC;
@@ -142,7 +182,7 @@ function renderScenarios(){$("#scenarios").textContent="";SC.forEach((s,i)=>{con
  q("why","Why? Walk us through your thought process.","What did you weigh? What would change your mind?");
  q("reply","Write your email reply to the customer.","Write it the way you would send it.",170);
  $("#scenarios").append(c)});refreshMeta()}
-function refreshMeta(){}
+function refreshMeta(){const W=["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten"];$("#intro").textContent="Directions: once you start, you have 1 hour to complete everything. There "+(SC.length==1?"is ":"are ")+(W[SC.length]||SC.length).toLowerCase()+" escalation"+(SC.length==1?"":"s")+" to work through, plus a short feedback section. After 1 hour, click Submit to capture your answers. There are no trick questions.";$("#fh").textContent=(SC.length+2)+". Help us help you";const h=$("#f_hardest"),keep=h.value;h.textContent="";h.append(el("option",{value:"",text:"Choose one…"}));SC.forEach((s,i)=>h.append(el("option",{text:(i+1)+". "+s.title})));h.append(el("option",{text:"None of them felt hard"}));h.value=keep}
 renderScenarios();
 const hb=$("#f_help");HELP.forEach((h,i)=>hb.append(el("label",{},[el("input",{type:"checkbox",value:h}),el("span",{text:h})])));
 
@@ -173,8 +213,8 @@ async function loadReport(){const R=$("#report");R.textContent="Loading response
  try{const snap=await db.collection("responses").get();ALL=snap.docs.map(x=>x.data()).sort((a,b)=>(a.csm+a.name).localeCompare(b.csm+b.name))}catch(e){R.textContent="";R.append(el("div",{cls:"msg err",text:"Could not load responses."}));return}
  R.textContent="";
  const n=ALL.length,rat=k=>ALL.reduce((a,d)=>a+Object.values(d.coaching||{}).filter(c=>c&&String(c.rating).startsWith(k)).length,0);
- const total=T2.length;
- const st=el("div",{cls:"stats"});[["Responded",n+" of "+total],["Latest submission",n?new Date(Math.max(...ALL.map(d=>d.submittedAt||0))).toLocaleDateString():"-"]].forEach(([k,v])=>st.append(el("div",{cls:"stat"},[el("div",{cls:"n",text:String(v)}),el("div",{cls:"k",text:k})])));R.append(st);
+ const total=T2.length,conf=n?(ALL.reduce((a,d)=>a+(+((d.feedback||{}).confidence)||0),0)/n).toFixed(1):"-";
+ const st=el("div",{cls:"stats"});[["Responded",n+" of "+total],["Avg confidence",conf+" / 5"],["Latest submission",n?new Date(Math.max(...ALL.map(d=>d.submittedAt||0))).toLocaleDateString():"-"]].forEach(([k,v])=>st.append(el("div",{cls:"stat"},[el("div",{cls:"n",text:String(v)}),el("div",{cls:"k",text:k})])));R.append(st);
  const gen=el("div",{cls:"card"},[el("h2",{text:"Claude's team report"}),el("p",{cls:"sub",text:"What is good, what is not, and how agents handled each scenario. Based on everyone who has submitted."})]);
  const gb=el("button",{cls:"btn",text:"Generate team report"});const go=el("div",{cls:"rep",id:"repout"});gen.append(gb,go);R.append(gen);
  gb.onclick=()=>genReport(gb,go);
@@ -185,14 +225,14 @@ async function loadReport(){const R=$("#report");R.textContent="Loading response
  const dc=el("div",{cls:"card"},[el("h2",{text:"Every answer"}),el("p",{cls:"sub",text:"Open an agent to read their thinking, reply and feedback."})]);
  ALL.forEach(d=>{const dt=el("details");dt.append(el("summary",{text:d.name+" · "+d.tl+" · "+d.csm}));
   SC.forEach(s=>{const x=d.scenarios[s.id]||{};dt.append(el("h3",{text:s.title,style:"margin:12px 0 4px;font-size:16px"}),el("p",{cls:"pre",text:"Decision: "+x.decision+"\nThinking: "+x.why+"\n\nReply:\n"+x.reply}));});
-  dc.append(dt)});R.append(dc)}
+  const f=d.feedback||{};dt.append(el("p",{cls:"pre",text:"Needs more help with: "+f.hard+"\nConfusing: "+f.confusing+"\nHardest: "+f.hardest+"\nWould help: "+(f.help||[]).join("; ")+"\nOther: "+f.more}));dc.append(dt)});R.append(dc)}
 async function genReport(b,out){
  if(!sample){out.textContent="Claude reporting is not available in this view.";return}if(!ALL.length){out.textContent="No responses yet.";return}
  b.disabled=true;out.textContent="Claude is reading every response…";
  const cut=(t,n)=>String(t||"").slice(0,n);
- const data=ALL.map(d=>({agent:d.name,tl:d.tl,csm:d.csm,
+ const data=ALL.map(d=>({agent:d.name,tl:d.tl,csm:d.csm,confidence:(d.feedback||{}).confidence,hard:cut((d.feedback||{}).hard,400),confusing:cut((d.feedback||{}).confusing,400),help:(d.feedback||{}).help,more:cut((d.feedback||{}).more,200),
   scenarios:SC.map(s=>{const x=d.scenarios[s.id]||{};return{s:s.title,decision:x.decision,why:cut(x.why,350),reply:cut(x.reply,500)}})}));
- const p="You are the QA and Training analyst for RYZE Customer Experience. Judge each reply against our training pointers: understand the concern, use tools well (validate first, never give wrong information), and respond with empathy, positive scripting, alternatives and clarity. Below are practice responses from Tier 2 agents on escalation scenarios. Write a clear, warm report for April, the QA and Training Manager, with these headings: What is working well. What is not working. How agents handled each scenario (one short paragraph per scenario, include how many chose self, TL or CSM and whether that fits). Which pointer needs the most reinforcement (understanding the concern, using tools, responding to the customer). Differences by CSM org if any. Name which agents are strongest and which need support, and why. Five things to emphasize in the live session. Be specific, quote short phrases when useful, no dashes as punctuation, no filler. Return plain text with the headings as lines starting with ## and bullets starting with - .\n\nDATA:\n"+JSON.stringify(data);
+ const p="You are the QA and Training analyst for RYZE Customer Experience. Judge each reply against our training pointers: understand the concern, use tools well (validate first, never give wrong information), and respond with empathy, positive scripting, alternatives and clarity. Below are practice responses from Tier 2 agents on escalation scenarios, plus their own feedback. Write a clear, warm report for April, the QA and Training Manager, with these headings: What is working well. What is not working. How agents handled each scenario (one short paragraph per scenario, include how many chose self, TL or CSM and whether that fits). Which pointer needs the most reinforcement (understanding the concern, using tools, responding to the customer). Difficult conversations agents asked for help with (group into themes with counts). What is confusing (themes). What would help most. Differences by CSM org if any. Name which agents are strongest and which need support, and why. Five concrete changes to the training. Be specific, quote short phrases when useful, no dashes as punctuation, no filler. Return plain text with the headings as lines starting with ## and bullets starting with - .\n\nDATA:\n"+JSON.stringify(data);
  try{let t="";const r=await sample(p,{onText:({text})=>{t=text;render(out,t)}});render(out,r.text||t)}catch(e){out.textContent="Could not generate the report right now. Try again in a moment."}b.disabled=false}
 function render(out,t){out.textContent="";let ul=null;t.split("\n").forEach(l=>{if(/^##\s/.test(l)){ul=null;out.append(el("h3",{text:l.replace(/^##\s*/,"")}))}else if(/^-\s/.test(l)){if(!ul){ul=el("ul");out.append(ul)}ul.append(el("li",{text:l.replace(/^-\s*/,"")}))}else if(l.trim()){ul=null;out.append(el("p",{text:l}))}})}
 
@@ -211,7 +251,7 @@ function renderEditor(first){const E=$("#editor");if(first!==false)ED=JSON.parse
   b("Remove",()=>{if(ED.length<2){setEd("You need at least one scenario.","err");return}ED.splice(i,1);renderEditor(false)});
   c.append(row);E.append(c)});
  const bar=el("div",{cls:"card"});const add=el("button",{cls:"btn sec",text:"Add a scenario",type:"button"});add.onclick=()=>{ED.push({id:uidn(),tag:"Scenario "+(ED.length+1),title:"New scenario",msg:"",facts:[""]});renderEditor(false)};
- const rs=el("button",{cls:"btn sec",text:"Restore the original",type:"button",style:"margin-left:8px"});rs.onclick=()=>{ED=JSON.parse(JSON.stringify(DEFAULT_SC));renderEditor(false)};
+ const rs=el("button",{cls:"btn sec",text:"Restore the original three",type:"button",style:"margin-left:8px"});rs.onclick=()=>{ED=JSON.parse(JSON.stringify(DEFAULT_SC));renderEditor(false)};
  const sv=el("button",{cls:"btn",text:"Save scenarios",type:"button",style:"margin-left:8px"});sv.onclick=saveEd;
  bar.append(add,rs,sv,el("div",{id:"edstatus","aria-live":"polite"}));E.append(bar)}
 function setEd(t,c){const s=$("#edstatus");if(!s)return;s.textContent="";if(t)s.append(el("div",{cls:"msg "+c,text:t}))}
@@ -232,7 +272,7 @@ async function saveEd(){
  if(db){try{const c=await db.collection("config").doc("scenarios").get();if(c.exists&&c.data().list&&c.data().list.length){SC=c.data().list;renderScenarios()}}catch(e){}}
  if(canSee){tabR.hidden=false;tabE.hidden=false}
  if(uid)tabO.hidden=false;
- if(!uid){$("#notice").append(el("div",{cls:"msg info",text:"Sign in to submit your answers. You can still read the scenarios."}));authCard($("#notice"))}
+ if(!uid){$("#notice").append(el("div",{cls:"msg info",text:"Create an account or sign in to submit your answers. You can still read the scenarios."}));authCard($("#notice"))}
  if(db&&uid){try{const s=await db.collection("responses").doc(uid).get();if(s.exists){const d=s.data();who.value=d.name;who.onchange();$("#email").value=d.email||"";
   SC.forEach(sc=>{const x=d.scenarios[sc.id]||{};["ask","tools","why","reply"].forEach(k=>{const e=$("#"+sc.id+"_"+k);if(e)e.value=x[k]||""});const r=document.querySelector('input[name="'+sc.id+'_dec"][value="'+x.decision+'"]');if(r)r.checked=true});
   const f=d.feedback||{};$("#f_hard").value=f.hard||"";$("#f_conf").value=f.confusing||"";$("#f_hardest").value=f.hardest||"";$("#f_conf5").value=f.confidence||"";$("#f_more").value=f.more||"";hb.querySelectorAll("input").forEach(i=>i.checked=(f.help||[]).includes(i.value));
