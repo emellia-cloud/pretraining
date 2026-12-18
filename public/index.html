@@ -74,6 +74,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font
 <section id="report" hidden></section>
 <section id="editor" hidden></section>
 </main>
+<footer class="wrap" style="padding-bottom:40px"><div id="authHost"></div><button class="btn sec" id="adminLink" type="button" hidden>Admin sign in</button></footer>
 
 <!-- Supabase client + project settings -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -100,21 +101,24 @@ const claude={use:async name=>{
  if(name==="db")return dbApi;
  if(name==="sample")return SESSION&&IS_ADMIN?sampleApi:null;
  if(name==="user"){if(!SESSION)return null;return{id:async()=>SESSION.user.id,canEdit:async()=>IS_ADMIN,isOwner:async()=>false}}}};
-const ready=(async()=>{const{data}=await sb.auth.getSession();SESSION=data.session;if(SESSION){try{const r=await sb.rpc("is_admin");IS_ADMIN=r.data===true}catch(e){}}})();
+let ANON_ERR=null;
+const ready=(async()=>{let{data}=await sb.auth.getSession();SESSION=data.session;
+ if(!SESSION){const r=await sb.auth.signInAnonymously();if(r.error)ANON_ERR=r.error;else SESSION=r.data.session}
+ if(SESSION&&!SESSION.user.is_anonymous){try{const r=await sb.rpc("is_admin");IS_ADMIN=r.data===true}catch(e){}}})();
 function authCard(host){
- const DOMAIN="@ryzewith.com";let mode="signup";
+ const DOMAIN="@ryzewith.com";let mode="signin";
  const c=document.createElement("div");c.className="card";
  c.innerHTML='<h2 id="authH"></h2><p class="sub" id="authSub"></p><label class="l" for="authEmail">Your RYZE email</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@ryzewith.com"><label class="l" for="authPw">Password<small id="authHint"></small></label><input id="authPw" type="password" minlength="8"><div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" id="authBtn" type="button"></button><button class="btn sec" id="authSwap" type="button"></button></div><div id="authMsg" aria-live="polite"></div>';
  host.append(c);
  const q=s=>c.querySelector(s);
  const msg=(t,k)=>{const m=q("#authMsg");m.textContent="";const d=document.createElement("div");d.className="msg "+k;d.textContent=t;m.append(d)};
  const paint=()=>{const su=mode==="signup";
-  q("#authH").textContent=su?"Create your account":"Sign in";
-  q("#authSub").textContent=su?"Use your RYZE email and choose a password. You only do this once.":"Welcome back. Enter your RYZE email and password.";
+  q("#authH").textContent=su?"Create an admin account":"Admin sign in";
+  q("#authSub").textContent=su?"For QA and Training admins only. Use your RYZE email and choose a password.":"For QA and Training admins only. Agents do not need to sign in.";
   q("#authHint").textContent=su?"At least 8 characters":"";
   q("#authPw").autocomplete=su?"new-password":"current-password";
   q("#authBtn").textContent=su?"Create account":"Sign in";
-  q("#authSwap").textContent=su?"I already have an account":"Create an account";q("#authMsg").textContent=""};
+  q("#authSwap").textContent=su?"I already have an account":"Create an admin account";q("#authMsg").textContent=""};
  paint();
  q("#authSwap").onclick=()=>{mode=mode==="signup"?"signin":"signup";paint()};
  q("#authBtn").onclick=async()=>{
@@ -134,7 +138,6 @@ function authCard(host){
    btn.disabled=false;
    if(error){msg("Could not sign in: "+error.message,"err");return}
    location.replace(location.pathname)}}}
-sb.auth.onAuthStateChange((ev,s)=>{if(ev==="SIGNED_IN"&&!SESSION&&s)location.replace(location.pathname)});
 </script>
 
 <script>
@@ -196,7 +199,7 @@ $("#submit").onclick=async()=>{
  if(!d.name||!/^\S+@\S+\.\S+$/.test(d.email)){setStatus("Please choose your name and add a valid email address.","err");return}
  const missing=SC.filter(s=>!d.scenarios[s.id].reply||!d.scenarios[s.id].why);
  if(missing.length){setStatus("Please add your thought process and your reply for every scenario. Missing: "+missing.map(s=>s.title).join(", ")+".","err");return}
- if(!db||!uid){setStatus("You need to be signed in to submit. Use the sign-in box at the top of the page.","err");return}
+ if(!db||!uid){setStatus("The page could not start a session. Please refresh and try again.","err");return}
  const b=$("#submit");b.disabled=true;setStatus("Saving your answers…","info");
  const r=T2.find(x=>x[0]===d.name);const doc={...d,tl:r[1],csm:r[2],submittedAt:Date.now(),coaching:{}};
  try{await db.collection("responses").doc(uid).set(doc)}catch(e){setStatus("We could not save your answers. Please try again in a moment.","err");b.disabled=false;return}
@@ -210,7 +213,7 @@ tabP.onclick=()=>show("practice");tabR.onclick=()=>show("report");tabE.onclick=(
 tabO.onclick=async()=>{await sb.auth.signOut();location.replace(location.pathname)};
 let ALL=[];
 async function loadReport(){const R=$("#report");R.textContent="Loading responses…";
- try{const snap=await db.collection("responses").get();ALL=snap.docs.map(x=>x.data()).sort((a,b)=>(a.csm+a.name).localeCompare(b.csm+b.name))}catch(e){R.textContent="";R.append(el("div",{cls:"msg err",text:"Could not load responses."}));return}
+ try{const snap=await db.collection("responses").get();ALL=Object.values(snap.docs.map(x=>x.data()).reduce((m,d)=>{if(!m[d.name]||(d.submittedAt||0)>(m[d.name].submittedAt||0))m[d.name]=d;return m},{})).sort((a,b)=>(a.csm+a.name).localeCompare(b.csm+b.name))}catch(e){R.textContent="";R.append(el("div",{cls:"msg err",text:"Could not load responses."}));return}
  R.textContent="";
  const n=ALL.length,rat=k=>ALL.reduce((a,d)=>a+Object.values(d.coaching||{}).filter(c=>c&&String(c.rating).startsWith(k)).length,0);
  const total=T2.length,conf=n?(ALL.reduce((a,d)=>a+(+((d.feedback||{}).confidence)||0),0)/n).toFixed(1):"-";
@@ -271,8 +274,8 @@ async function saveEd(){
  try{sample=await claude.use("sample")}catch(e){}
  if(db){try{const c=await db.collection("config").doc("scenarios").get();if(c.exists&&c.data().list&&c.data().list.length){SC=c.data().list;renderScenarios()}}catch(e){}}
  if(canSee){tabR.hidden=false;tabE.hidden=false}
- if(uid)tabO.hidden=false;
- if(!uid){$("#notice").append(el("div",{cls:"msg info",text:"Create an account or sign in to submit your answers. You can still read the scenarios."}));authCard($("#notice"))}
+ if(IS_ADMIN)tabO.hidden=false;else{$("#adminLink").hidden=false;$("#adminLink").onclick=()=>{$("#adminLink").hidden=true;authCard($("#authHost"))}}
+ if(!uid){$("#notice").append(el("div",{cls:"msg err",text:"Could not start the page. Anonymous access may be switched off in Supabase."+(ANON_ERR?" ("+ANON_ERR.message+")":"")}))}
  if(db&&uid){try{const s=await db.collection("responses").doc(uid).get();if(s.exists){const d=s.data();who.value=d.name;who.onchange();$("#email").value=d.email||"";
   SC.forEach(sc=>{const x=d.scenarios[sc.id]||{};["ask","tools","why","reply"].forEach(k=>{const e=$("#"+sc.id+"_"+k);if(e)e.value=x[k]||""});const r=document.querySelector('input[name="'+sc.id+'_dec"][value="'+x.decision+'"]');if(r)r.checked=true});
   const f=d.feedback||{};$("#f_hard").value=f.hard||"";$("#f_conf").value=f.confusing||"";$("#f_hardest").value=f.hardest||"";$("#f_conf5").value=f.confidence||"";$("#f_more").value=f.more||"";hb.querySelectorAll("input").forEach(i=>i.checked=(f.help||[]).includes(i.value));
