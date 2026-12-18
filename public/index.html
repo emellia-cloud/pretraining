@@ -202,7 +202,7 @@ $("#submit").onclick=async()=>{
  if(!db||!uid){setStatus("The page could not start a session. Please refresh and try again.","err");return}
  const b=$("#submit");b.disabled=true;setStatus("Saving your answers…","info");
  const r=T2.find(x=>x[0]===d.name);const doc={...d,tl:r[1],csm:r[2],submittedAt:Date.now(),coaching:{}};
- try{await db.collection("responses").doc(uid).set(doc)}catch(e){setStatus("We could not save your answers. Please try again in a moment.","err");b.disabled=false;return}
+ try{await db.collection("responses").doc(uid).set(doc)}catch(e){console.error(e);setStatus("We could not save your answers. Please try again in a moment. (Details: "+((e&&(e.message||e.details))||e)+")","err");b.disabled=false;return}
  const out=$("#coaching");out.textContent="";
  setStatus("Thank you! Your answers are saved.","ok");b.disabled=false;b.textContent="Update my answers";$("#status").scrollIntoView({behavior:"smooth"})};
 
